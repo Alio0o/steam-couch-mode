@@ -79,6 +79,7 @@ export function SettingsPage() {
 	const [settings, setSettings] = useState<Settings | null>(null);
 	const [error, setError] = useState('');
 	const [keysDraft, setKeysDraft] = useState('');
+	const [shotKeysDraft, setShotKeysDraft] = useState('');
 	const [music, setMusic] = useState<MusicList | null>(null);
 	const [browsing, setBrowsing] = useState(false);
 	const pending = useRef<Record<string, number>>({});
@@ -88,7 +89,7 @@ export function SettingsPage() {
 
 	useEffect(() => {
 		loadSettings()
-			.then(s => { setSettings(s); setKeysDraft(s.keys); })
+			.then(s => { setSettings(s); setKeysDraft(s.keys); setShotKeysDraft(s.screenshot_keys); })
 			.catch(e => setError(String(e)));
 		backend.getXboxModeAccess().then(v => setAccess(v === 'on' ? 'on' : 'off')).catch(() => {});
 		checkMusic();
@@ -204,6 +205,18 @@ export function SettingsPage() {
 					{access === 'on' ? 'Remove' : 'Turn on'}
 				</DialogButton>
 			</Row>
+
+			<Section title="Screenshots" />
+			<Row label="DualSense mic button takes a screenshot" description="Press the mic button in a game to take a Steam screenshot. Over Bluetooth this switches the controller to its full report, like Steam does, until it disconnects.">
+				<Toggle value={settings.mic_screenshot} onChange={checked => save('mic_screenshot', checked)} />
+			</Row>
+			<WideRow label="Screenshot keys" description="Must match Steam > Settings > In Game > Screenshot shortcut keys, F12 by default." disabled={!settings.mic_screenshot}>
+				<TextField
+					value={shotKeysDraft}
+					disabled={!settings.mic_screenshot}
+					onChange={e => { setShotKeysDraft(e.target.value); save('screenshot_keys', e.target.value, 800); }}
+				/>
+			</WideRow>
 
 			<Section title="Game mute" />
 			<Row label="Mute the game while the overlay is open" description="The game's sound comes back when the overlay closes. Steam's own sounds and videos keep playing.">

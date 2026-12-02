@@ -12,6 +12,9 @@ M.defaults = {
     hold_ms = 600,
     button = "Menu",
     keys = "Shift+Tab",
+    -- DualSense mic button takes a screenshot with Steam's screenshot keys.
+    mic_screenshot = true,
+    screenshot_keys = "F12",
     game_mute = true,
     music = false,
     music_file = "",
@@ -46,6 +49,8 @@ local checks = {
     hold_ms = function(v) return type(v) == "number" and v >= 200 and v <= 5000 and v % 1 == 0 end,
     button = function(v) return v == "Menu" or v == "View" end,
     keys = function(v) return type(v) == "string" and M.parse_keys(v) ~= nil end,
+    mic_screenshot = function(v) return type(v) == "boolean" end,
+    screenshot_keys = function(v) return type(v) == "string" and M.parse_keys(v) ~= nil end,
     battery_badge = function(v) return type(v) == "boolean" end,
     game_mute = function(v) return type(v) == "boolean" end,
     music = function(v) return type(v) == "boolean" end,
@@ -56,7 +61,7 @@ local checks = {
     music_volume = function(v) return type(v) == "number" and v >= 0 and v <= 100 and v % 1 == 0 end,
 }
 
-M.booleans = { battery_badge = true, overlay_shortcut = true, game_mute = true, music = true, music_in_overlay = true, music_paused = true }
+M.booleans = { battery_badge = true, overlay_shortcut = true, mic_screenshot = true, game_mute = true, music = true, music_in_overlay = true, music_paused = true }
 M.numbers = { hold_ms = true, music_volume = true }
 
 local current = nil
@@ -148,7 +153,7 @@ function M.set(key, value)
     if not checks[key] then return false, "Unknown setting: " .. tostring(key) end
     if not checks[key](value) then
         local _, message = M.parse_keys(value)
-        return false, key == "keys" and message or ("Invalid value for " .. key)
+        return false, (key == "keys" or key == "screenshot_keys") and message or ("Invalid value for " .. key)
     end
     local ok, saved, err = pcall(millennium.config.set, key, value)
     if not ok or saved == false then return false, "Could not save: " .. tostring(err or saved) end

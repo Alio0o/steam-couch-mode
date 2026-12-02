@@ -32,6 +32,25 @@ ffi.cdef [[
     uint32_t CM_Get_DevNode_PropertyW(uint32_t dnDevInst, const COUCH_DEVPROPKEY* PropertyKey,
         uint32_t* PropertyType, uint8_t* PropertyBuffer, uint32_t* PropertyBufferSize, uint32_t ulFlags);
 
+    // DualSense mic button (see micbutton.lua): the HID device list and
+    // reads that never block (overlapped I/O)
+    uint32_t CM_Get_Device_Interface_List_SizeW(uint32_t* pulLen, const COUCH_GUID* InterfaceClassGuid,
+        const uint16_t* pDeviceID, uint32_t ulFlags);
+    uint32_t CM_Get_Device_Interface_ListW(const COUCH_GUID* InterfaceClassGuid, const uint16_t* pDeviceID,
+        uint16_t* Buffer, uint32_t BufferLen, uint32_t ulFlags);
+    typedef struct {
+        uintptr_t Internal;
+        uintptr_t InternalHigh;
+        uint32_t  Offset;
+        uint32_t  OffsetHigh;
+        void*     hEvent;
+    } COUCH_OVERLAPPED;
+    int32_t  GetOverlappedResult(void* hFile, COUCH_OVERLAPPED* lpOverlapped, uint32_t* lpNumberOfBytesTransferred,
+        int32_t bWait);
+    int32_t  CancelIoEx(void* hFile, COUCH_OVERLAPPED* lpOverlapped);
+    uint8_t  HidD_GetFeature(void* HidDeviceObject, void* ReportBuffer, uint32_t ReportBufferLength);
+    uint8_t  HidD_SetNumInputBuffers(void* HidDeviceObject, uint32_t NumberBuffers);
+
     // Keyboard input for the overlay shortcut
     typedef struct {
         uint16_t  wVk;
@@ -260,6 +279,7 @@ local ok, err = pcall(function()
     M.advapi32 = ffi.load("advapi32")
     M.shell32 = ffi.load("shell32")
     M.ole32 = ffi.load("ole32")
+    M.hid = ffi.load("hid")
     M.kernel32 = ffi.C
 end)
 
