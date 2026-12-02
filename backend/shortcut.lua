@@ -91,6 +91,7 @@ local function send_keys(keys)
     if not ok then logger:error("Sending keys failed: " .. tostring(err)) end
     return sent
 end
+M.send_keys = send_keys
 
 local function fire(config)
     if steam_in_front() then

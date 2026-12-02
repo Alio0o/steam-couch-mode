@@ -37,7 +37,9 @@ check("reject bad key", settings.parse_keys("Shift+Banana") == nil)
 check("set hold 300", setSetting("hold_ms", "300") == "ok" and settings.get().hold_ms == 300)
 check("reject hold 50", setSetting("hold_ms", "50") ~= "ok")
 check("reject bad button", setSetting("button", "A") ~= "ok")
-check("set off", setSetting("overlay_shortcut", "false") == "ok" and pollShortcut() == "off")
+check("set off", setSetting("overlay_shortcut", "false") == "ok" and shortcut.poll() == "off")
+check("mic screenshot default on, F12", settings.get().mic_screenshot == true and settings.get().screenshot_keys == "F12")
+check("reject bad screenshot keys", setSetting("screenshot_keys", "Banana") ~= "ok")
 check("set on", setSetting("overlay_shortcut", "true") == "ok")
 check("settings json", getSettings():match('"hold_ms":300') ~= nil)
 
@@ -156,6 +158,16 @@ ffi.C.RemoveDirectoryW(win32.utf16(base))
 check("test folders removed", win32.path_kind(base) == nil)
 music.set_folder(nil)
 fresh()
+
+-- DualSense mic button: report parsing (no Windows calls)
+local micbutton = require("micbutton")
+local function report(bytes) local r = ffi.new("uint8_t[78]"); for i, b in ipairs(bytes) do r[i - 1] = b end; return r end
+check("mic: BT full report pressed", micbutton.mic_down(true, report({ 0x31, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0x04 }), 78) == true)
+check("mic: BT full report PS only", micbutton.mic_down(true, report({ 0x31, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0x01 }), 78) == false)
+check("mic: PS + mic is left to Steam", micbutton.mic_down(true, report({ 0x31, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0x05 }), 78) == false)
+check("mic: BT short report has none", micbutton.mic_down(true, report({ 0x01, 0x80, 0x80, 0x80, 0x80, 8, 0, 0x04 }), 78) == nil)
+check("mic: USB report pressed", micbutton.mic_down(false, report({ 0x01, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0x04 }), 64) == true)
+print("DualSense controllers: " .. #micbutton.find())
 
 -- Hold logic (no Windows calls)
 local h = shortcut.hold_step

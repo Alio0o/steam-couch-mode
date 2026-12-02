@@ -4,6 +4,7 @@ A [Millennium](https://steambrew.app) plugin for Steam on Windows that makes Big
 
 - **Controller battery:** shows your Bluetooth controller's battery level next to the clock in Steam Big Picture and in the in-game overlay.
 - **Hold for overlay:** hold the Menu button in a game to open the Steam overlay.
+- **DualSense screenshot:** press the mic button on a PS5 DualSense in a game to take a Steam screenshot.
 - **Game mute:** the game goes quiet while the Steam overlay is open, and its sound comes back when the overlay closes.
 - **Music:** your own music plays everywhere in Big Picture, menus included. It fades out on the store, while a trailer or video plays, while a game runs, and when another program is in front. It can also play in the game overlay while the game is muted. A music button in the top bar, next to the battery, pauses and resumes it; it works with the controller (D-pad and A) and the mouse.
 
@@ -58,6 +59,8 @@ Desktop Steam > Millennium > Plugins > Couch Mode.
 | Button | Menu | Menu or View |
 | Overlay keys | Shift+Tab | Must match Steam > Settings > In Game > Overlay shortcut keys |
 | Xbox mode controller access | Off | See [Xbox mode](#xbox-mode). Needs administrator rights once |
+| DualSense mic button takes a screenshot | On | |
+| Screenshot keys | F12 | Must match Steam > Settings > In Game > Screenshot shortcut keys |
 | Mute the game while the overlay is open | On | |
 | Music in Big Picture | Off | |
 | Music paused | Off | Also switched by the music button in the top bar. Stays paused after a restart |
@@ -75,6 +78,7 @@ Everything runs inside the plugin itself, through Millennium's Lua backend. Ther
 
 - **Battery:** reads the battery level that Windows already keeps for paired Bluetooth devices (the number Windows Settings shows), using the Windows Configuration Manager API (`cfgmgr32.dll`). It reads devices whose name contains "Controller" or "Gamepad". Nothing is sent to the controller.
 - **Controller buttons:** reads the controller through XInput (`xinput1_4.dll`) about 25 times a second, only while a game is running and a controller is connected.
+- **DualSense mic button:** while a game is running, reads a connected DualSense through Windows' HID API (`hid.dll`), next to Steam, without blocking it. On a mic press it sends the screenshot keys with `SendInput`. Over Bluetooth the DualSense starts in a short report without the mic button; Couch Mode reads its calibration report once, which switches it to the full report, the same thing Steam does. It stays that way until the controller disconnects.
 - **Xbox mode controller access:** reads one registry value. Only when you press the button does it start `reg.exe` through Windows' administrator prompt to set or remove it.
 - **Overlay shortcut:** when the button has been held long enough, it sends the overlay key combination with `SendInput`, as if typed on a keyboard. It does nothing when Steam itself is in front.
 - **Game mute:** when Steam reports that the overlay opened, it turns on the mute switch of the game's audio sessions (the same switch as in the Windows Volume mixer), for the game and the programs it started, and for every other program Steam started that is not part of Steam (a game started through a launcher), through the Windows audio API (`ole32.dll`, Core Audio). It turns off only the switches it turned on, so a game you muted yourself stays muted. Steam's own sounds keep playing.
@@ -87,11 +91,12 @@ All Windows calls are declared in [`backend/win32.lua`](backend/win32.lua).
 - Battery only for Bluetooth controllers that report it to Windows. Controllers on the Xbox Wireless Adapter or a cable show no badge.
 - No charging indicator; Windows does not report charging for these devices.
 - The game also receives the Menu press, so its pause menu may open behind the overlay.
+- The DualSense screenshot only works where the Steam overlay works (Steam games, or games added to Steam).
 - Windows blocks simulated keys to games running as administrator, and some anti-cheat games ignore them.
 - Game mute needs Steam to report the overlay opening (`SteamClient.Overlay.RegisterForOverlayActivated`). If a Steam update removes that, the game is simply not muted.
 - Music tells the store apart by the page Big Picture and the overlay show. If Steam changes that, the music pauses on the store only for its videos.
 - The music button joins the top bar's controller row through Steam's internal interface, not a public API. If a Steam update changes it, the button works with the mouse only.
-- Only tested on one PC so far (Windows 11, stable Steam, Millennium 3.6.2, Xbox Wireless Controller over Bluetooth). Reports from other setups are welcome.
+- Only tested on one PC so far (Windows 11, stable Steam, Millennium 3.6.2, Xbox Wireless Controller and DualSense over Bluetooth). Reports from other setups are welcome.
 
 ## Build from source
 

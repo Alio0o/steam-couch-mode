@@ -9,6 +9,8 @@ export type Settings = {
 	hold_ms: number;
 	button: 'Menu' | 'View';
 	keys: string;
+	mic_screenshot: boolean;
+	screenshot_keys: string;
 	game_mute: boolean;
 	music: boolean;
 	music_file: string;

@@ -4,6 +4,7 @@ local win32      = require("win32")
 local battery    = require("battery")
 local settings   = require("settings")
 local shortcut   = require("shortcut")
+local micbutton  = require("micbutton")
 local access     = require("access")
 local audio      = require("audio")
 local music      = require("music")
@@ -48,16 +49,30 @@ function getBattery()
     return encode(result)
 end
 
----@ffi
---- Called on a short timer while a game runs; see shortcut.lua.
----@return string
-function pollShortcut()
-    local ok, result = pcall(shortcut.poll)
+local function poll_one(name, poll)
+    local ok, result = pcall(poll)
     if not ok then
-        logger:error("Shortcut poll failed: " .. tostring(result))
+        logger:error(name .. " poll failed: " .. tostring(result))
         return "error"
     end
     return result
+end
+
+local QUIET = { off = true, idle = true, ok = true }
+
+---@ffi
+--- Called on a short timer while a game runs: the hold-for-overlay shortcut
+--- (shortcut.lua) and the DualSense mic screenshot (micbutton.lua). Returns
+--- "ok" while either needs fast polls, "off"/"idle" otherwise, or what one
+--- of them did.
+---@return string
+function pollShortcut()
+    local hold = poll_one("Shortcut", shortcut.poll)
+    local mic = poll_one("Mic button", micbutton.poll)
+    if not QUIET[hold] then return hold end
+    if not QUIET[mic] then return mic end
+    if hold == "ok" or mic == "ok" then return "ok" end
+    return hold == "idle" and hold or mic
 end
 
 ---@ffi
@@ -203,6 +218,7 @@ end
 
 local function on_unload()
     pcall(audio.unmute)
+    pcall(micbutton.close)
     logger:info("Unloaded")
 end
 
