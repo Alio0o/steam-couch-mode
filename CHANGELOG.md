@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.0 (2026-12-02)
+
+- **DualSense screenshot:** press the mic button on a PS5 DualSense or DualSense Edge in any game to take a Steam screenshot. Steam Input can only map it per game, so Couch Mode reads the controller itself (Bluetooth or USB) and sends Steam's screenshot keys, F12 by default. PS + mic is left to Steam's own chord layout.
+- New settings section **Screenshots**: turn it off, or set the keys if you changed Steam's screenshot shortcut.
+
 ## 3.1.0 (2026-10-23)
 
 - **Music button:** a music note in Big Picture's top bar and in the game overlay, left of the battery badge, pauses and resumes the music everywhere; a slash shows it is paused. It sits in the top bar's controller row, so the D-pad reaches it after the network icon (with Steam's white focus box) and A presses it; the mouse works too. Shown only while music is on.
