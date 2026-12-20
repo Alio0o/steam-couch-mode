@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Battery badge opens controller settings:** in Big Picture the battery badge in the top bar is now a button. Reach it with the D-pad next to the music icon and press A (or click it) to open Steam's Controller settings, which list the connected controllers and whether each uses Bluetooth or USB. In the in-game overlay it stays a plain badge.
+- **Battery badge opens Windows device settings:** in Big Picture the battery badge in the top bar is now a button. Reach it with the D-pad next to the music icon and press A (or click it) to open Windows Settings > Bluetooth & devices > Devices, which shows every connected device, headsets included, with its battery level. In the in-game overlay it stays a plain badge.
 - **Fix:** the music icon could be missing from the Big Picture top bar (it still showed in the in-game overlay). When Big Picture was already open as the plugin started, the icon was drawn before the settings had loaded and never updated.
 
 ## 3.2.0 (2026-12-02)

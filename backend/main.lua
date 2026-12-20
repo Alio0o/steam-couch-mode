@@ -121,6 +121,22 @@ function setXboxModeAccess(state)
 end
 
 ---@ffi
+--- Opens Windows Settings > Bluetooth & devices > Devices, which lists every
+--- connected device with its battery level. Returns "ok" or "error".
+---@return string
+function openDeviceSettings()
+    if not win32.available then return "error" end
+    local ok, result = pcall(function()
+        -- 1 = SW_SHOWNORMAL; ShellExecute returns a value above 32 on success.
+        return tonumber(win32.shell32.ShellExecuteW(nil, win32.wide("open"),
+            win32.wide("ms-settings:connecteddevices"), nil, nil, 1))
+    end)
+    if ok and result > 32 then return "ok" end
+    logger:error("Opening device settings failed: " .. tostring(result))
+    return "error"
+end
+
+---@ffi
 --- Whether a Steam window (Big Picture, its menus or popups) is the window
 --- in front: "yes", "no" or "unknown".
 ---@return string

@@ -1,17 +1,16 @@
 // The battery badge as a button in Big Picture's top bar: the D-pad reaches
-// it next to the music icon, and A (or a click) opens Steam's Controller
-// settings, which list the connected controllers and how they connect.
+// it next to the music icon, and A (or a click) opens Windows Settings >
+// Bluetooth & devices > Devices, which lists every connected device (headsets
+// too) with its battery level.
 //
 // Like the music icon it is a Steam Focusable rendered into the top bar's
 // own controller row (see musicbutton.tsx). Where that row is not found, and
 // in the in-game overlay, battery.ts shows the plain badge instead.
-import { Focusable, Navigation } from 'millennium';
+import { Focusable } from 'millennium';
 import { useState } from 'react';
 import { findNav } from './musicbutton';
 
 export const BADGE_BUTTON_ID = 'couch-mode-badge-button';
-// Steam's own sidebar links to this pattern; it opens the Controller page.
-const CONTROLLER_SETTINGS = '/settings/controller/:type/:controllerIndex';
 const FOCUS_CLASS = 'gpfocus';
 
 export type BadgeState = { percent: number; name: string } | null;
@@ -19,11 +18,12 @@ type Placed = { host: HTMLElement; root: any; node: any; key: string };
 
 const placed = new Map<Document, Placed>();
 
-function openControllerSettings() {
+async function openDeviceSettings() {
 	try {
-		Navigation.Navigate(CONTROLLER_SETTINGS);
+		const result = await backend.openDeviceSettings();
+		if (result !== 'ok') console.warn('Couch Mode: could not open the device settings:', result);
 	} catch (error) {
-		console.warn('Couch Mode: could not open the controller settings', error);
+		console.warn('Couch Mode: could not open the device settings', error);
 	}
 }
 
@@ -40,7 +40,7 @@ function Controller() {
 function BadgeButton({ className, state }: { className: string; state: NonNullable<BadgeState> }) {
 	const [focused, setFocused] = useState(false);
 	const text = `${state.percent}%`;
-	const label = `${state.name}: ${text}. Open controller settings`;
+	const label = `${state.name}: ${text}. Open Bluetooth & devices`;
 	return (
 		<Focusable
 			className={className}
@@ -51,8 +51,8 @@ function BadgeButton({ className, state }: { className: string; state: NonNullab
 			focusClassName={FOCUS_CLASS}
 			onFocus={() => setFocused(true)}
 			onBlur={() => setFocused(false)}
-			onActivate={openControllerSettings}
-			onClick={openControllerSettings}
+			onActivate={() => void openDeviceSettings()}
+			onClick={() => void openDeviceSettings()}
 			style={{
 				display: 'inline-flex', alignItems: 'center', alignSelf: 'stretch', gap: '5px', padding: '0 8px',
 				fontFamily: 'inherit', fontSize: '14px', fontWeight: 600, lineHeight: 'normal', whiteSpace: 'nowrap',
