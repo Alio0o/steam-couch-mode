@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix:** the music icon could be missing from the Big Picture top bar (it still showed in the in-game overlay). When Big Picture was already open as the plugin started, the icon was drawn before the settings had loaded and never updated.
+
 ## 3.2.0 (2026-12-02)
 
 - **DualSense screenshot:** press the mic button on a PS5 DualSense or DualSense Edge in any game to take a Steam screenshot. Steam Input can only map it per game, so Couch Mode reads the controller itself (Bluetooth or USB) and sends Steam's screenshot keys, F12 by default. PS + mic is left to Steam's own chord layout.

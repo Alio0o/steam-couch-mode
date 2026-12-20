@@ -55,7 +55,12 @@ function Note({ paused }: { paused: boolean }) {
 function MusicButton({ className }: { className: string }) {
 	const [s, setS] = useState<Settings | null>(settings());
 	const [focused, setFocused] = useState(false);
-	useEffect(() => onSettings(setS), []);
+	useEffect(() => {
+		const off = onSettings(setS);
+		// The settings may have arrived between the first render and now.
+		setS(settings());
+		return off;
+	}, []);
 	if (!s?.music) return null;
 	const paused = !!s.music_paused;
 	return (
