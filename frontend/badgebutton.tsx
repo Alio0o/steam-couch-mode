@@ -4,8 +4,8 @@
 // too) with its battery level.
 //
 // Like the music icon it is a Steam Focusable rendered into the top bar's
-// own controller row (see musicbutton.tsx). Where that row is not found, and
-// in the in-game overlay, battery.ts shows the plain badge instead.
+// own controller row (see musicbutton.tsx), in Big Picture and in the in-game
+// overlay. Where that row is not found, battery.ts shows the plain badge instead.
 import { Focusable } from 'millennium';
 import { useState } from 'react';
 import { findNav } from './musicbutton';

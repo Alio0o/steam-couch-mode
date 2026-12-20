@@ -12,7 +12,6 @@ const POLL_MS = 10000;
 
 type Battery = { status: string; percent?: number; name?: string; message?: string };
 type Entry = {
-	kind: 'main' | 'overlay';
 	frame: number | null;
 	observer: MutationObserver | null;
 	begin: () => void;
@@ -109,9 +108,9 @@ function render(doc: Document) {
 	const parent = clock.parentElement;
 	const css = classes();
 	const className = css ? `${css.HeaderItem} ${css.Clickable || ''}`.trim() : 'HeaderItem';
-	// In Big Picture the badge is a button that opens the controller settings;
-	// in the in-game overlay, or if Steam's focus row is not found, it is the plain badge.
-	const button = entry.kind === 'main' ? placeBadgeButton(doc, parent, clock, className, badgeState()) : null;
+	// The badge is a button that opens Windows' device settings, in Big Picture
+	// and in the in-game overlay; if Steam's focus row is not found it is the plain badge.
+	const button = placeBadgeButton(doc, parent, clock, className, badgeState());
 	let anchor: HTMLElement, shown: HTMLElement | null;
 	if (button) {
 		badge?.remove();
@@ -179,7 +178,7 @@ function attach(context: any) {
 	const kind = contextKind(context), doc: Document | undefined = context?.m_popup?.document;
 	if (!alive || !kind || !doc?.defaultView || doc.defaultView.closed || docs.has(doc)) return;
 	const view = doc.defaultView as Window & typeof globalThis;
-	const entry: Entry = { kind, frame: null, observer: null, begin: () => {}, changed: () => schedule(doc), unload: () => detach(doc) };
+	const entry: Entry = { frame: null, observer: null, begin: () => {}, changed: () => schedule(doc), unload: () => detach(doc) };
 	docs.set(doc, entry);
 	entry.begin = () => {
 		if (!alive || !docs.has(doc) || entry.observer) return;
