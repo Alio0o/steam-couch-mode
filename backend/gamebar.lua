@@ -10,7 +10,9 @@
 -- app id (AppUserModelID, kept in the window's property store) is
 -- Microsoft.XboxGamingOverlay_...!App. The window stays around when Game Bar
 -- closes; Windows then only cloaks it (DWM "cloaked by the shell"). Measured
--- on Ali's PC (2026-12-28): open = not cloaked, closed = cloaked. Being the
+-- on Ali's PC (2026-12-28): open = not cloaked, closed = cloaked. Opened
+-- without the focus, the open window keeps WS_EX_NOACTIVATE and z-band 4,
+-- the same as the closed one, so neither tells open from closed. Being the
 -- window in front is not a usable signal: in Xbox mode Game Bar can stay open
 -- while the focus goes back to Big Picture or the game.
 local win32 = require("win32")
@@ -77,18 +79,64 @@ local function shown(window)
 end
 M.shown = shown
 
-local game_bar, next_scan = nil, 0
+-- Windows' on-screen keyboard (opened from Game Bar, or the touch keyboard,
+-- emoji and clipboard panels) is a CoreWindow of TextInputHost.exe titled
+-- "Windows Input Experience", also cloaked while hidden. While it shows,
+-- the controller drives the keyboard, so Big Picture ignores it too. The
+-- keys it types still reach Steam, as keyboard input.
+local PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+local CORE_CLASS = win32.available and win32.wide("Windows.UI.Core.CoreWindow") or nil
 
-function M.open()
-    if game_bar ~= nil and win32.user32.IsWindow(game_bar) == 0 then game_bar = nil end
-    if game_bar == nil then
-        local now = tonumber(win32.kernel32.GetTickCount64())
-        if now < next_scan then return false end
-        next_scan = now + RESCAN_MS
-        game_bar = find_window()
-        if game_bar == nil then return false end
+local function exe_of(window)
+    local pid = ffi.new("uint32_t[1]")
+    win32.user32.GetWindowThreadProcessId(window, pid)
+    if pid[0] == 0 then return "" end
+    local process = win32.kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid[0])
+    if process == nil then return "" end
+    local path = ffi.new("uint16_t[1024]")
+    local size = ffi.new("uint32_t[1]", 1024)
+    local ok = win32.kernel32.QueryFullProcessImageNameW(process, 0, path, size)
+    win32.kernel32.CloseHandle(process)
+    if ok == 0 then return "" end
+    return (win32.narrow(path, size[0]):match("([^\\]+)$") or ""):lower()
+end
+
+local function find_keyboard()
+    local window = win32.user32.FindWindowExW(nil, nil, CORE_CLASS, nil)
+    while window ~= nil do
+        if exe_of(window) == "textinputhost.exe" then return window end
+        window = win32.user32.FindWindowExW(nil, window, CORE_CLASS, nil)
     end
-    return shown(game_bar)
+    return nil
+end
+M.find_keyboard = find_keyboard
+
+-- Keeps one window found by `find`, looking again (at most every
+-- RESCAN_MS) while it is missing or gone.
+local function tracker(find)
+    local window, next_scan = nil, 0
+    return function()
+        if window ~= nil and win32.user32.IsWindow(window) == 0 then window = nil end
+        if window == nil then
+            local now = tonumber(win32.kernel32.GetTickCount64())
+            if now < next_scan then return nil end
+            next_scan = now + RESCAN_MS
+            window = find()
+        end
+        return window
+    end
+end
+
+local game_bar = tracker(find_window)
+local keyboard = tracker(find_keyboard)
+
+-- "gamebar", "keyboard" or nil: what is showing over Big Picture.
+function M.showing()
+    local bar = game_bar()
+    if bar ~= nil and shown(bar) then return "gamebar" end
+    local keys = keyboard()
+    if keys ~= nil and shown(keys) then return "keyboard" end
+    return nil
 end
 
 return M

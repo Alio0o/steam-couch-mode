@@ -292,7 +292,7 @@ export function SettingsPage() {
 			/>
 			<Feature
 				label="Game Bar takes the controller"
-				description="While Game Bar is open, Big Picture ignores the controller."
+				description="While Game Bar or the on-screen keyboard is open, Big Picture ignores the controller."
 				control={<Toggle value={settings.gamebar_block} onChange={checked => save('gamebar_block', checked)} />}
 			/>
 			<Feature
