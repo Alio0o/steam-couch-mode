@@ -61,6 +61,7 @@ local function steam_in_front()
     return exe == "steam.exe" or exe == "steamwebhelper.exe"
 end
 M.steam_in_front = steam_in_front
+M.foreground_exe = foreground_exe
 
 local function key_event(input, vk, up)
     input.type = INPUT_KEYBOARD

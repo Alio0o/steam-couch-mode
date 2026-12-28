@@ -265,6 +265,11 @@ export function SettingsPage() {
 				control={<Toggle value={settings.stay_in_game} onChange={checked => save('stay_in_game', checked)} />}
 			/>
 			<Feature
+				label="Ignore the controller under Game Bar"
+				description="While Xbox Game Bar is open, only Game Bar follows the controller, so Big Picture doesn't move or click behind it."
+				control={<Toggle value={settings.gamebar_block} onChange={checked => save('gamebar_block', checked)} />}
+			/>
+			<Feature
 				label="Mute the game while the overlay is open"
 				description="The game's sound comes back when the overlay closes. Steam's own sounds and videos keep playing."
 				control={<Toggle value={settings.game_mute} onChange={checked => save('game_mute', checked)} />}

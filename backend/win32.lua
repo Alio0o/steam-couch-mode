@@ -221,6 +221,27 @@ ffi.cdef [[
     } COUCH_IAudioSessionControl2Vtbl;
     struct COUCH_IAudioSessionControl2 { COUCH_IAudioSessionControl2Vtbl* lpVtbl; };
 
+    // A window's app id, to recognise Xbox Game Bar (see gamebar.lua)
+    typedef COUCH_DEVPROPKEY COUCH_PROPERTYKEY;
+    typedef struct {
+        uint16_t  vt;
+        uint16_t  wReserved1, wReserved2, wReserved3;
+        uint16_t* pwszVal;
+        void*     pad;
+    } COUCH_PROPVARIANT;
+    typedef struct COUCH_IPropertyStore COUCH_IPropertyStore;
+    typedef struct {
+        void*    QueryInterface;
+        void*    AddRef;
+        uint32_t (*Release)(COUCH_IPropertyStore*);
+        void*    GetCount;
+        void*    GetAt;
+        int32_t  (*GetValue)(COUCH_IPropertyStore*, const COUCH_PROPERTYKEY* key, COUCH_PROPVARIANT* pv);
+    } COUCH_IPropertyStoreVtbl;
+    struct COUCH_IPropertyStore { COUCH_IPropertyStoreVtbl* lpVtbl; };
+    int32_t  SHGetPropertyStoreForWindow(void* hwnd, const COUCH_GUID* riid, void** ppv);
+    int32_t  PropVariantClear(COUCH_PROPVARIANT* pvar);
+
     typedef struct {
         void*    QueryInterface;
         void*    AddRef;

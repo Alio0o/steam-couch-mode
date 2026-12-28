@@ -9,6 +9,7 @@ local access     = require("access")
 local audio      = require("audio")
 local music      = require("music")
 local dialog     = require("dialog")
+local gamebar    = require("gamebar")
 
 -- Small JSON encoder for the tables sent to the frontend. A table with keys
 -- 1..n is a list; an empty table is an object.
@@ -144,6 +145,24 @@ function steamInFront()
     if not win32.available then return "unknown" end
     local ok, result = pcall(shortcut.steam_in_front)
     if not ok then return "unknown" end
+    return result and "yes" or "no"
+end
+
+local gamebar_failed = false
+
+---@ffi
+--- Whether Xbox Game Bar is the window in front: "yes", "no" or "unknown".
+--- While it is, Big Picture ignores the controller (frontend/gamebar.ts).
+---@return string
+function gameBarInFront()
+    if not win32.available then return "unknown" end
+    local ok, result = pcall(gamebar.in_front)
+    if not ok then
+        -- Asked several times a second, so only the first failure is logged.
+        if not gamebar_failed then logger:error("Game Bar check failed: " .. tostring(result)) end
+        gamebar_failed = true
+        return "unknown"
+    end
     return result and "yes" or "no"
 end
 

@@ -18,6 +18,8 @@ M.defaults = {
     game_mute = true,
     -- Leave Big Picture's dark game page for the game, also after waking from sleep.
     stay_in_game = true,
+    -- Big Picture ignores the controller while Xbox Game Bar is open.
+    gamebar_block = true,
     music = false,
     music_file = "",
     music_volume = 30,
@@ -56,6 +58,7 @@ local checks = {
     battery_badge = function(v) return type(v) == "boolean" end,
     game_mute = function(v) return type(v) == "boolean" end,
     stay_in_game = function(v) return type(v) == "boolean" end,
+    gamebar_block = function(v) return type(v) == "boolean" end,
     music = function(v) return type(v) == "boolean" end,
     music_in_overlay = function(v) return type(v) == "boolean" end,
     music_paused = function(v) return type(v) == "boolean" end,
@@ -64,7 +67,7 @@ local checks = {
     music_volume = function(v) return type(v) == "number" and v >= 0 and v <= 100 and v % 1 == 0 end,
 }
 
-M.booleans = { battery_badge = true, overlay_shortcut = true, mic_screenshot = true, game_mute = true, stay_in_game = true, music = true, music_in_overlay = true, music_paused = true }
+M.booleans = { battery_badge = true, overlay_shortcut = true, mic_screenshot = true, game_mute = true, stay_in_game = true, gamebar_block = true, music = true, music_in_overlay = true, music_paused = true }
 M.numbers = { hold_ms = true, music_volume = true }
 
 local current = nil
