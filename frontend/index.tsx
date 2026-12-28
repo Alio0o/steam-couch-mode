@@ -3,6 +3,7 @@ import { startBattery, stopBattery } from './battery';
 import { loadSettings } from './config';
 import { startMusic, stopMusic } from './music';
 import { startMute, stopMute } from './mute';
+import { startResume, stopResume } from './resume';
 import { startShortcut, stopShortcut } from './shortcut';
 import { SettingsPage } from './settings';
 
@@ -24,6 +25,7 @@ function stop() {
 	stopShortcut();
 	stopMute();
 	stopMusic();
+	stopResume();
 }
 
 export default definePlugin(() => {
@@ -34,6 +36,7 @@ export default definePlugin(() => {
 
 	start('battery badge', startBattery);
 	start('overlay shortcut', startShortcut);
+	start('back to game after sleep', startResume);
 	// Game mute and music read their settings before they start.
 	loadSettings()
 		.catch(error => console.error('Couch Mode: settings could not be read', error))
