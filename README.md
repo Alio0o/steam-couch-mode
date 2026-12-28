@@ -12,6 +12,10 @@ A [Millennium](https://steambrew.app) plugin for Steam on Windows that makes Big
 
 Each one can be turned on or off in the plugin settings. Music is off until you turn it on.
 
+![Big Picture top bar with the music button and the controller battery](docs/topbar.png)
+
+<img src="docs/settings.png" alt="Couch Mode settings page" width="350"> <img src="docs/settings-open.png" alt="A feature card folded out to show its extra settings" width="350">
+
 Couch Mode was called Big Picture Controller Battery before version 3.0.
 
 ## Why the overlay shortcut
@@ -109,7 +113,7 @@ All Windows calls are declared in [`backend/win32.lua`](backend/win32.lua).
 - The music button joins the top bar's controller row through Steam's internal interface, not a public API. If a Steam update changes it, the button works with the mouse only.
 - Game Bar and its keyboard are recognised by their windows' app ids and by Windows hiding those windows. If a Windows update changes that, Big Picture simply follows the controller under Game Bar again.
 - Stay in the game and Game Bar use Steam's internal interface (`FocusNavController`, `SteamUIStore`), not a public API, so a Steam update can break them.
-- Only tested on one PC so far (Windows 11, stable Steam, Millennium 3.6.2, Xbox Wireless Controller and DualSense over Bluetooth). Reports from other setups are welcome.
+- Only tested on one PC so far (Windows 11 in Xbox mode and on the desktop, stable Steam, Millennium 3.6.2, Xbox Wireless Controller and DualSense over Bluetooth). Reports from other setups are welcome.
 
 ## Build from source
 
