@@ -54,13 +54,14 @@ local function app_id(window)
 end
 M.app_id = app_id
 
--- Looks through the top-level ApplicationFrameWindows for Game Bar's.
-local function find_window()
+-- Looks through the top-level ApplicationFrameWindows for one whose app id
+-- passes `match`.
+local function find_frame(match)
     local hr = win32.ole32.CoInitializeEx(nil, COINIT_MULTITHREADED)
     local ok, found = pcall(function()
         local window = win32.user32.FindWindowExW(nil, nil, FRAME_CLASS, nil)
         while window ~= nil do
-            if app_id(window):sub(1, #GAME_BAR_PREFIX) == GAME_BAR_PREFIX then return window end
+            if match(app_id(window)) then return window end
             window = win32.user32.FindWindowExW(nil, window, FRAME_CLASS, nil)
         end
         return nil
@@ -69,7 +70,24 @@ local function find_window()
     if not ok then error(found, 0) end
     return found
 end
+
+local function find_window()
+    return find_frame(function(id) return id:sub(1, #GAME_BAR_PREFIX) == GAME_BAR_PREFIX end)
+end
 M.find_window = find_window
+
+-- The on-screen keyboard that Game Bar opens is Windows' input app, the same
+-- kind of window: an explorer.exe ApplicationFrameWindow, app id
+-- MicrosoftWindows.Client.CBS_cw5n1h2txyewy!InputApp, cloaked while hidden
+-- (seen on Ali's PC in Xbox mode, 2026-12-28). While it shows, the controller
+-- drives the keyboard, so Big Picture ignores it too. The keys it types
+-- still reach Steam, as keyboard input.
+local function find_keyboard()
+    return find_frame(function(id)
+        return id:sub(1, #"microsoftwindows.client.cbs_") == "microsoftwindows.client.cbs_" and id:sub(-#"!inputapp") == "!inputapp"
+    end)
+end
+M.find_keyboard = find_keyboard
 
 local function shown(window)
     if win32.user32.IsWindowVisible(window) == 0 then return false end
@@ -78,38 +96,6 @@ local function shown(window)
     return cloaked[0] == 0
 end
 M.shown = shown
-
--- Windows' on-screen keyboard (opened from Game Bar, or the touch keyboard,
--- emoji and clipboard panels) is a CoreWindow of TextInputHost.exe titled
--- "Windows Input Experience", also cloaked while hidden. While it shows,
--- the controller drives the keyboard, so Big Picture ignores it too. The
--- keys it types still reach Steam, as keyboard input.
-local PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-local CORE_CLASS = win32.available and win32.wide("Windows.UI.Core.CoreWindow") or nil
-
-local function exe_of(window)
-    local pid = ffi.new("uint32_t[1]")
-    win32.user32.GetWindowThreadProcessId(window, pid)
-    if pid[0] == 0 then return "" end
-    local process = win32.kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid[0])
-    if process == nil then return "" end
-    local path = ffi.new("uint16_t[1024]")
-    local size = ffi.new("uint32_t[1]", 1024)
-    local ok = win32.kernel32.QueryFullProcessImageNameW(process, 0, path, size)
-    win32.kernel32.CloseHandle(process)
-    if ok == 0 then return "" end
-    return (win32.narrow(path, size[0]):match("([^\\]+)$") or ""):lower()
-end
-
-local function find_keyboard()
-    local window = win32.user32.FindWindowExW(nil, nil, CORE_CLASS, nil)
-    while window ~= nil do
-        if exe_of(window) == "textinputhost.exe" then return window end
-        window = win32.user32.FindWindowExW(nil, window, CORE_CLASS, nil)
-    end
-    return nil
-end
-M.find_keyboard = find_keyboard
 
 -- Keeps one window found by `find`, looking again (at most every
 -- RESCAN_MS) while it is missing or gone.
