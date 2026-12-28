@@ -218,6 +218,11 @@ export function SettingsPage() {
 				/>
 			</WideRow>
 
+			<Section title="Stay in the game" />
+			<Row label="Go back to the game from Steam's dark screen" description="When Big Picture shows its dark page behind a running game, for example after waking the PC, switch back to the game. Without a game, go to Home.">
+				<Toggle value={settings.stay_in_game} onChange={checked => save('stay_in_game', checked)} />
+			</Row>
+
 			<Section title="Game mute" />
 			<Row label="Mute the game while the overlay is open" description="The game's sound comes back when the overlay closes. Steam's own sounds and videos keep playing.">
 				<Toggle value={settings.game_mute} onChange={checked => save('game_mute', checked)} />

@@ -5,6 +5,8 @@
 // hold the guide button to get back to the game. This does what Big Picture's
 // own Resume button does (SteamClient.Apps.RaiseWindowForGame).
 
+import { settings } from './config';
+
 const TICK_MS = 250;
 const SLEEP_GAP_MS = 15000;   // a timer this late means the PC was asleep
 const RESUME_WAIT_MS = 10000; // longest wait for Steam to un-suspend the game
@@ -55,8 +57,13 @@ function clearPending() {
 	pending = [];
 }
 
+function enabled(): boolean {
+	return settings()?.stay_in_game !== false;
+}
+
 function scheduleRaise(reason: string) {
 	clearPending();
+	if (!enabled()) return;
 	for (const delay of RAISE_DELAYS_MS) pending.push(window.setTimeout(() => raise(reason), delay));
 }
 
@@ -95,7 +102,7 @@ function onDarkPage(): boolean {
 }
 
 function leaveDarkPage(now: number) {
-	if (!onDarkPage()) { darkSince = 0; return; }
+	if (!enabled() || !onDarkPage()) { darkSince = 0; return; }
 	if (darkSince === 0) { darkSince = now; return; }
 	if (now - darkSince < DARK_PAGE_MS || now - darkLastAction < DARK_RETRY_MS) return;
 	darkLastAction = now;

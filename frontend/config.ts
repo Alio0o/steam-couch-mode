@@ -12,6 +12,7 @@ export type Settings = {
 	mic_screenshot: boolean;
 	screenshot_keys: string;
 	game_mute: boolean;
+	stay_in_game: boolean;
 	music: boolean;
 	music_file: string;
 	music_volume: number;
