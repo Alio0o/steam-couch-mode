@@ -1,10 +1,11 @@
-// Brings a running game back to the front after the PC wakes from sleep.
+// Keeps the player in their game instead of Big Picture's dark page.
+// After the PC wakes from sleep it brings a running game back to the front.
 // When sleep is started from Big Picture's power menu, Steam's window stays in
 // front of the game after waking (often still dark), so the player had to
 // hold the guide button to get back to the game. This does what Big Picture's
 // own Resume button does (SteamClient.Apps.RaiseWindowForGame).
 
-const TICK_MS = 1000;
+const TICK_MS = 250;
 const SLEEP_GAP_MS = 15000;   // a timer this late means the PC was asleep
 const RESUME_WAIT_MS = 10000; // longest wait for Steam to un-suspend the game
 const RAISE_DELAYS_MS = [0, 1500, 4000];
@@ -32,7 +33,7 @@ function runningGame(): any | null {
 function raise(reason: string) {
 	const app = runningGame();
 	if (!app) {
-		console.log(`Couch Mode: woke from sleep (${reason}), no game running`);
+		console.log(`Couch Mode: ${reason}, no game running`);
 		return;
 	}
 	try {
@@ -43,7 +44,7 @@ function raise(reason: string) {
 	}
 	try {
 		(window as any).SteamClient.Apps.RaiseWindowForGame(app.gameid);
-		console.log(`Couch Mode: woke from sleep (${reason}), brought ${app.display_name ?? app.appid} to the front`);
+		console.log(`Couch Mode: ${reason}, brought ${app.display_name ?? app.appid} to the front`);
 	} catch (error) {
 		console.warn('Couch Mode: could not bring the game to the front after waking', error);
 	}
@@ -67,8 +68,51 @@ function resumeDone(): boolean {
 	return !s.show_resume_ui && !s.suspending;
 }
 
+// Big Picture's /apprunning page is meant to sit behind the game. On Windows
+// it is just a dark page with a spinner, and after 5 seconds its B button
+// even quits the game. Whenever Big Picture shows it on screen with no Steam
+// menu open, go back to the game, or to Home if no game is running.
+const APP_RUNNING = '/apprunning';
+const HOME = '/library/home';
+const DARK_PAGE_MS = 700;    // how long the page must stay up first
+const DARK_RETRY_MS = 3000;  // pause between attempts while it stays up
+let darkSince = 0;
+let darkLastAction = 0;
+
+function mainWindow(): any {
+	return store()?.WindowStore?.GamepadUIMainWindowInstance ?? null;
+}
+
+function onDarkPage(): boolean {
+	const w = mainWindow();
+	const doc: Document | undefined = w?.BrowserWindow?.document;
+	// Big Picture stays visible behind the game, so only act when it has focus.
+	if (!w || !doc || doc.visibilityState !== 'visible' || !doc.hasFocus()) return false;
+	if (w.m_history?.location?.pathname !== APP_RUNNING) return false;
+	if (w.MenuStore?.GetOpenSideMenu?.() !== 0) return false; // Steam menu or Quick Access open
+	if (w.GetShowingGlobalModal?.()) return false;
+	return true;
+}
+
+function leaveDarkPage(now: number) {
+	if (!onDarkPage()) { darkSince = 0; return; }
+	if (darkSince === 0) { darkSince = now; return; }
+	if (now - darkSince < DARK_PAGE_MS || now - darkLastAction < DARK_RETRY_MS) return;
+	darkLastAction = now;
+	const app = runningGame();
+	if (app) {
+		// Still starting: the game's window is not there yet to show.
+		if (app.display_status !== undefined && app.display_status !== 4 && store()?.WindowStore?.BHasAppWindow?.(app.appid) === false) return;
+		raise('dark Big Picture page');
+	} else {
+		console.log('Couch Mode: dark Big Picture page with no game running, going Home');
+		try { mainWindow()?.Navigate?.(HOME); } catch (error) { console.warn('Couch Mode: could not go Home', error); }
+	}
+}
+
 function onTick() {
 	const now = Date.now();
+	try { leaveDarkPage(now); } catch (error) { console.warn('Couch Mode: dark page check failed', error); }
 	const slept = lastTick !== 0 && now - lastTick > SLEEP_GAP_MS;
 	lastTick = now;
 
