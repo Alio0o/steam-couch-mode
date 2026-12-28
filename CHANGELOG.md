@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## 3.3.0 (2026-12-28)
 
+- **Game Bar takes the controller:** while Xbox Game Bar or the on-screen keyboard it opens is on screen, Big Picture ignores the controller, so it no longer moves and clicks behind them. Keys typed with the on-screen keyboard still reach Steam. Big Picture follows the controller again as soon as both are closed.
+- **Stay in the game:** Big Picture's dark page behind a running game now switches straight back to the game (or to Home when no game runs), and after the PC wakes from sleep Couch Mode brings the running game back to the front, the same as Big Picture's own Resume button.
 - **Battery badge opens Windows device settings:** in Big Picture and in the in-game overlay the battery badge in the top bar is now a button. Reach it with the D-pad next to the music icon and press A (or click it) to open Windows Settings > Bluetooth & devices > Devices, which shows every connected device, headsets included, with its battery level.
+- **Settings page** regrouped into Controller, While playing and Music. Each feature is one card with its switch; its extra settings fold out under it.
 - **Fix:** the music icon could be missing from the Big Picture top bar (it still showed in the in-game overlay). When Big Picture was already open as the plugin started, the icon was drawn before the settings had loaded and never updated.
 
 ## 3.2.0 (2026-12-02)

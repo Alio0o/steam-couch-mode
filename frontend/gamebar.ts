@@ -126,6 +126,3 @@ export function stopGameBar() {
 	covered = null;
 	heldWhileCovered.clear();
 }
-
-// For checking from the console: what the backend says is showing.
-(window as any).__couchModeCovered = () => covered;

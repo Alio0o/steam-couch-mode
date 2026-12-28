@@ -180,6 +180,3 @@ export function stopResume() {
 	clearPending();
 	resumeStarted = 0;
 }
-
-// For testing from the console: window.__couchModeTestResume()
-(window as any).__couchModeTestResume = () => scheduleRaise('test');

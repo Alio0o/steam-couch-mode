@@ -2,9 +2,11 @@
 
 A [Millennium](https://steambrew.app) plugin for Steam on Windows that makes Big Picture feel more like a console.
 
-- **Controller battery:** shows your Bluetooth controller's battery level next to the clock in Steam Big Picture and in the in-game overlay.
+- **Controller battery:** shows your Bluetooth controller's battery level next to the clock in Steam Big Picture and in the in-game overlay. Press it to open Windows' Bluetooth & devices page, which lists every connected device with its battery.
 - **Hold for overlay:** hold the Menu button in a game to open the Steam overlay.
 - **DualSense screenshot:** press the mic button on a PS5 DualSense in a game to take a Steam screenshot.
+- **Stay in the game:** when Big Picture shows its dark page behind a running game, for example after waking the PC from sleep, Couch Mode switches back to the game.
+- **Game Bar takes the controller:** while Xbox Game Bar or its on-screen keyboard is open, Big Picture ignores the controller instead of moving along behind it.
 - **Game mute:** the game goes quiet while the Steam overlay is open, and its sound comes back when the overlay closes.
 - **Music:** your own music plays everywhere in Big Picture, menus included. It fades out on the store, while a trailer or video plays, while a game runs, and when another program is in front. It can also play in the game overlay while the game is muted. A music button in the top bar, next to the battery, pauses and resumes it; it works with the controller (D-pad and A) and the mouse.
 
@@ -51,19 +53,26 @@ Fix: in the plugin's settings, press **Turn on** next to "Xbox mode controller a
 
 Desktop Steam > Millennium > Plugins > Couch Mode.
 
+The page has three groups. Each feature is a card with its switch; the arrow on a card folds out its extra settings.
+
 | Setting | Default | |
 |---|---|---|
+| **Controller** | | |
 | Battery next to the clock | On | Shows or hides the battery badge |
-| Hold to open Steam overlay | On | Turns the shortcut on or off |
+| Hold to open the Steam overlay | On | Turns the shortcut on or off |
 | Hold time | 600 ms | 200 to 2000 ms |
 | Button | Menu | Menu or View |
 | Overlay keys | Shift+Tab | Must match Steam > Settings > In Game > Overlay shortcut keys |
 | Xbox mode controller access | Off | See [Xbox mode](#xbox-mode). Needs administrator rights once |
-| DualSense mic button takes a screenshot | On | |
+| DualSense mic button screenshot | On | |
 | Screenshot keys | F12 | Must match Steam > Settings > In Game > Screenshot shortcut keys |
-| Mute the game while the overlay is open | On | |
+| **While playing** | | |
+| Stay in the game | On | Leaves Big Picture's dark page for the running game, also after waking from sleep |
+| Game Bar takes the controller | On | Big Picture ignores the controller while Game Bar or its on-screen keyboard is open |
+| Mute the game in the overlay | On | |
+| **Music** | | |
 | Music in Big Picture | Off | |
-| Music paused | Off | Also switched by the music button in the top bar. Stays paused after a restart |
+| Playing | On | Same as the music button in the top bar. Stays paused after a restart |
 | Music in the game overlay | Off | Plays the music while the overlay is open over a game. Needs game mute on |
 | Music file | First file in the folder | **Browse...** opens Windows' own file picker in the music folder. A file picked from somewhere else is copied into the folder |
 | Music volume | 30% | |
@@ -82,6 +91,8 @@ Everything runs inside the plugin itself, through Millennium's Lua backend. Ther
 - **Xbox mode controller access:** reads one registry value. Only when you press the button does it start `reg.exe` through Windows' administrator prompt to set or remove it.
 - **Overlay shortcut:** when the button has been held long enough, it sends the overlay key combination with `SendInput`, as if typed on a keyboard. It does nothing when Steam itself is in front.
 - **Game mute:** when Steam reports that the overlay opened, it turns on the mute switch of the game's audio sessions (the same switch as in the Windows Volume mixer), for the game and the programs it started, and for every other program Steam started that is not part of Steam (a game started through a launcher), through the Windows audio API (`ole32.dll`, Core Audio). It turns off only the switches it turned on, so a game you muted yourself stays muted. Steam's own sounds keep playing.
+- **Stay in the game:** checks a few times a second whether Big Picture is showing its dark page behind a running game with its focus, and then asks Steam to bring the game to the front (`SteamClient.Apps.RaiseWindowForGame`, what Big Picture's Resume button does). After a sleep it does the same once Steam has finished resuming the game.
+- **Game Bar takes the controller:** a few times a second, looks whether Game Bar's window (app id `Microsoft.XboxGamingOverlay`) or the on-screen keyboard's window (`MicrosoftWindows.Client.CBS...!InputApp`) is on screen, through `user32.dll`, `shell32.dll` and `dwmapi.dll` (Windows hides these windows instead of closing them, so it checks whether they are hidden). Meanwhile it tells Steam's Big Picture navigation to skip button presses from the controller. Nothing is changed in Windows or in Steam's settings.
 - **Music:** creates the `Couch Mode` folder in your Music folder, reads only the music file you chose there, and plays it inside Steam. Browse opens Windows' Open dialog; a file from elsewhere is copied into the folder. The music button is added to Steam's top bar and joins its controller row.
 
 All Windows calls are declared in [`backend/win32.lua`](backend/win32.lua).
@@ -96,6 +107,8 @@ All Windows calls are declared in [`backend/win32.lua`](backend/win32.lua).
 - Game mute needs Steam to report the overlay opening (`SteamClient.Overlay.RegisterForOverlayActivated`). If a Steam update removes that, the game is simply not muted.
 - Music tells the store apart by the page Big Picture and the overlay show. If Steam changes that, the music pauses on the store only for its videos.
 - The music button joins the top bar's controller row through Steam's internal interface, not a public API. If a Steam update changes it, the button works with the mouse only.
+- Game Bar and its keyboard are recognised by their windows' app ids and by Windows hiding those windows. If a Windows update changes that, Big Picture simply follows the controller under Game Bar again.
+- Stay in the game and Game Bar use Steam's internal interface (`FocusNavController`, `SteamUIStore`), not a public API, so a Steam update can break them.
 - Only tested on one PC so far (Windows 11, stable Steam, Millennium 3.6.2, Xbox Wireless Controller and DualSense over Bluetooth). Reports from other setups are welcome.
 
 ## Build from source
