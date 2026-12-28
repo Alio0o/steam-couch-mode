@@ -5,7 +5,8 @@
 // across the whole card (a control beside the description would squeeze it
 // into a narrow column). Sliders are Steam's own slider rows, which span the
 // card; inside a Field they collapse. Section titles are plain text between
-// the cards, all in one style.
+// the cards, all in one style. Features are grouped, and a feature's extra
+// settings fold open under its card.
 import { DialogButton, Dropdown, Field, SliderField, TextField, Toggle } from 'millennium';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { loadSettings, onSettings, saveSetting, Settings } from './config';
@@ -15,14 +16,49 @@ const HOLD_MIN = 200, HOLD_MAX = 2000, HOLD_STEP = 50;
 // Steam's slider ignores `step` while dragging, so values are snapped here.
 const snap = (v: number) => Math.min(HOLD_MAX, Math.max(HOLD_MIN, Math.round(v / HOLD_STEP) * HOLD_STEP));
 
-const SECTION_GAP = 24;
+const GROUP_GAP = 28;
 const BUTTON_STYLE = { minWidth: '120px', padding: '0 20px', whiteSpace: 'nowrap' } as const;
+const MORE_STYLE = { minWidth: '0', width: '44px', padding: '0', marginRight: '12px' } as const;
 
-function Section({ title, first }: { title: string; first?: boolean }) {
+// The page is grouped (Controller, While playing, Music). Each feature is one
+// card with its on/off switch; its extra settings fold open under it with the
+// arrow button and start closed, so the page lists just the features.
+function Group({ title, first }: { title: string; first?: boolean }) {
 	return (
-		<div style={{ margin: `${first ? 0 : SECTION_GAP}px 0 8px`, fontSize: '1.15em', fontWeight: 600, lineHeight: 1.3 }}>
+		<div style={{ margin: `${first ? 0 : GROUP_GAP}px 0 10px`, fontSize: '1.3em', fontWeight: 700, lineHeight: 1.3 }}>
 			{title}
 		</div>
+	);
+}
+
+function Feature(props: { label: string; description?: ReactNode; control: ReactNode; children?: ReactNode }) {
+	const [open, setOpen] = useState(false);
+	return (
+		<>
+			<Field
+				label={
+					<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', minHeight: '40px' }}>
+						<span style={{ fontWeight: 600 }}>{props.label}</span>
+						<div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center' }}>
+							{props.children && (
+								<DialogButton style={MORE_STYLE} onClick={() => setOpen(o => !o)}>
+									{open ? '\u25B4' : '\u25BE'}
+								</DialogButton>
+							)}
+							{props.control}
+						</div>
+					</div>
+				}
+				description={props.description}
+				focusable={false}
+				bottomSeparator={open ? 'none' : 'standard'}
+			/>
+			{open && (
+				<div style={{ paddingLeft: '24px', borderLeft: '2px solid rgba(255, 255, 255, 0.15)', marginBottom: '8px' }}>
+					{props.children}
+				</div>
+			)}
+		</>
 	);
 }
 
@@ -153,107 +189,116 @@ export function SettingsPage() {
 		<>
 			{error && <Field label="Not saved" description={error} bottomSeparator="standard" />}
 
-			<Section title="Controller battery" first />
-			<Row label="Battery next to the clock" description="Shows the Bluetooth controller's battery in Big Picture and in the game overlay.">
-				<Toggle value={settings.battery_badge} onChange={checked => save('battery_badge', checked)} />
-			</Row>
-
-			<Section title="Hold for overlay" />
-			<Row label="Hold to open the Steam overlay" description="Hold a controller button in a game to open the overlay. Useful when the guide button is left to Windows Game Bar.">
-				<Toggle value={shortcut} onChange={checked => save('overlay_shortcut', checked)} />
-			</Row>
-			<SliderField
-				label={<Label>Hold time</Label>}
-				value={settings.hold_ms}
-				min={HOLD_MIN}
-				max={HOLD_MAX}
-				step={HOLD_STEP}
-				showValue
-				valueSuffix=" ms"
-				disabled={!shortcut}
-				bottomSeparator="standard"
-				onChange={v => { const hold = snap(v); if (hold !== settings.hold_ms) save('hold_ms', hold, 400); }}
+			<Group title="Controller" first />
+			<Feature
+				label="Battery next to the clock"
+				description="Shows the Bluetooth controller's battery in Big Picture and in the game overlay."
+				control={<Toggle value={settings.battery_badge} onChange={checked => save('battery_badge', checked)} />}
 			/>
-			<Row label="Button" disabled={!shortcut}>
-				<Dropdown
-					rgOptions={[{ label: 'Menu', data: 'Menu' }, { label: 'View', data: 'View' }]}
-					selectedOption={settings.button}
-					disabled={!shortcut}
-					onChange={option => save('button', option.data)}
-				/>
-			</Row>
-			<WideRow label="Overlay keys" description="Must match Steam > Settings > In Game > Overlay shortcut keys, for example Shift+Tab." disabled={!shortcut}>
-				<TextField
-					value={keysDraft}
-					disabled={!shortcut}
-					onChange={e => { setKeysDraft(e.target.value); save('keys', e.target.value, 800); }}
-				/>
-			</WideRow>
-			<Row
-				label="Xbox mode controller access"
-				description={
-					access === 'on' ? 'On. The shortcut also works in Windows Xbox mode.'
-					: access === 'waiting' ? 'Waiting for Windows...'
-					: 'Off. In Windows Xbox mode, Windows hides the controller from this plugin, so the shortcut does nothing. Turning this on needs administrator rights once.'
-				}
+			<Feature
+				label="Hold to open the Steam overlay"
+				description="Hold a controller button in a game to open the overlay. Useful when the guide button is left to Windows Game Bar."
+				control={<Toggle value={shortcut} onChange={checked => save('overlay_shortcut', checked)} />}
 			>
-				<DialogButton
-					style={BUTTON_STYLE}
-					disabled={access === '' || access === 'waiting'}
-					onClick={() => changeAccess(access === 'on' ? 'off' : 'on')}
-				>
-					{access === 'on' ? 'Remove' : 'Turn on'}
-				</DialogButton>
-			</Row>
-
-			<Section title="Screenshots" />
-			<Row label="DualSense mic button takes a screenshot" description="Press the mic button in a game to take a Steam screenshot. Over Bluetooth this switches the controller to its full report, like Steam does, until it disconnects.">
-				<Toggle value={settings.mic_screenshot} onChange={checked => save('mic_screenshot', checked)} />
-			</Row>
-			<WideRow label="Screenshot keys" description="Must match Steam > Settings > In Game > Screenshot shortcut keys, F12 by default." disabled={!settings.mic_screenshot}>
-				<TextField
-					value={shotKeysDraft}
-					disabled={!settings.mic_screenshot}
-					onChange={e => { setShotKeysDraft(e.target.value); save('screenshot_keys', e.target.value, 800); }}
+				<SliderField
+					label={<Label>Hold time</Label>}
+					value={settings.hold_ms}
+					min={HOLD_MIN}
+					max={HOLD_MAX}
+					step={HOLD_STEP}
+					showValue
+					valueSuffix=" ms"
+					disabled={!shortcut}
+					bottomSeparator="standard"
+					onChange={v => { const hold = snap(v); if (hold !== settings.hold_ms) save('hold_ms', hold, 400); }}
 				/>
-			</WideRow>
+				<Row label="Button" disabled={!shortcut}>
+					<Dropdown
+						rgOptions={[{ label: 'Menu', data: 'Menu' }, { label: 'View', data: 'View' }]}
+						selectedOption={settings.button}
+						disabled={!shortcut}
+						onChange={option => save('button', option.data)}
+					/>
+				</Row>
+				<WideRow label="Overlay keys" description="Must match Steam > Settings > In Game > Overlay shortcut keys, for example Shift+Tab." disabled={!shortcut}>
+					<TextField
+						value={keysDraft}
+						disabled={!shortcut}
+						onChange={e => { setKeysDraft(e.target.value); save('keys', e.target.value, 800); }}
+					/>
+				</WideRow>
+				<Row
+					label="Xbox mode controller access"
+					description={
+						access === 'on' ? 'On. The shortcut also works in Windows Xbox mode.'
+						: access === 'waiting' ? 'Waiting for Windows...'
+						: 'Off. In Windows Xbox mode, Windows hides the controller from this plugin, so the shortcut does nothing. Turning this on needs administrator rights once.'
+					}
+				>
+					<DialogButton
+						style={BUTTON_STYLE}
+						disabled={access === '' || access === 'waiting'}
+						onClick={() => changeAccess(access === 'on' ? 'off' : 'on')}
+					>
+						{access === 'on' ? 'Remove' : 'Turn on'}
+					</DialogButton>
+				</Row>
+			</Feature>
+			<Feature
+				label="DualSense mic button takes a screenshot"
+				description="Press the mic button in a game to take a Steam screenshot. Over Bluetooth this switches the controller to its full report, like Steam does, until it disconnects."
+				control={<Toggle value={settings.mic_screenshot} onChange={checked => save('mic_screenshot', checked)} />}
+			>
+				<WideRow label="Screenshot keys" description="Must match Steam > Settings > In Game > Screenshot shortcut keys, F12 by default." disabled={!settings.mic_screenshot}>
+					<TextField
+						value={shotKeysDraft}
+						disabled={!settings.mic_screenshot}
+						onChange={e => { setShotKeysDraft(e.target.value); save('screenshot_keys', e.target.value, 800); }}
+					/>
+				</WideRow>
+			</Feature>
 
-			<Section title="Stay in the game" />
-			<Row label="Go back to the game from Steam's dark screen" description="When Big Picture shows its dark page behind a running game, for example after waking the PC, switch back to the game. Without a game, go to Home.">
-				<Toggle value={settings.stay_in_game} onChange={checked => save('stay_in_game', checked)} />
-			</Row>
-
-			<Section title="Game mute" />
-			<Row label="Mute the game while the overlay is open" description="The game's sound comes back when the overlay closes. Steam's own sounds and videos keep playing.">
-				<Toggle value={settings.game_mute} onChange={checked => save('game_mute', checked)} />
-			</Row>
-
-			<Section title="Music" />
-			<Row label="Music in Big Picture" description="Plays your music everywhere in Big Picture. It fades out on the store, while a video or trailer plays, while a game runs, and when another program is in front.">
-				<Toggle value={settings.music} onChange={checked => save('music', checked)} />
-			</Row>
-			<Row label="Music paused" description="Also paused and resumed with the music icon next to the clock in Big Picture. Stays paused after a restart." disabled={!settings.music}>
-				<Toggle value={settings.music_paused} disabled={!settings.music} onChange={checked => save('music_paused', checked)} />
-			</Row>
-			<Row label="Music in the game overlay" description="Also plays while the overlay is open over a game, with the game muted. Needs game mute." disabled={!settings.music}>
-				<Toggle value={settings.music_in_overlay} disabled={!settings.music} onChange={checked => save('music_in_overlay', checked)} />
-			</Row>
-			<Row label="Music file" description={musicDescription(music)}>
-				<DialogButton style={BUTTON_STYLE} disabled={browsing} onClick={browse}>
-					{browsing ? 'Choosing...' : 'Browse...'}
-				</DialogButton>
-			</Row>
-			<SliderField
-				label={<Label>Music volume</Label>}
-				value={settings.music_volume}
-				min={0}
-				max={100}
-				step={5}
-				showValue
-				valueSuffix="%"
-				bottomSeparator="standard"
-				onChange={v => { const volume = Math.round(v / 5) * 5; if (volume !== settings.music_volume) save('music_volume', volume, 300); }}
+			<Group title="While playing" />
+			<Feature
+				label="Stay in the game"
+				description="When Big Picture shows its dark page behind a running game, for example after waking the PC, switch back to the game. Without a game, go to Home."
+				control={<Toggle value={settings.stay_in_game} onChange={checked => save('stay_in_game', checked)} />}
 			/>
+			<Feature
+				label="Mute the game while the overlay is open"
+				description="The game's sound comes back when the overlay closes. Steam's own sounds and videos keep playing."
+				control={<Toggle value={settings.game_mute} onChange={checked => save('game_mute', checked)} />}
+			/>
+
+			<Group title="Music" />
+			<Feature
+				label="Music in Big Picture"
+				description="Plays your music everywhere in Big Picture. It fades out on the store, while a video or trailer plays, while a game runs, and when another program is in front."
+				control={<Toggle value={settings.music} onChange={checked => save('music', checked)} />}
+			>
+				<Row label="Music paused" description="Also paused and resumed with the music icon next to the clock in Big Picture. Stays paused after a restart." disabled={!settings.music}>
+					<Toggle value={settings.music_paused} disabled={!settings.music} onChange={checked => save('music_paused', checked)} />
+				</Row>
+				<Row label="Music in the game overlay" description="Also plays while the overlay is open over a game, with the game muted. Needs game mute." disabled={!settings.music}>
+					<Toggle value={settings.music_in_overlay} disabled={!settings.music} onChange={checked => save('music_in_overlay', checked)} />
+				</Row>
+				<Row label="Music file" description={musicDescription(music)}>
+					<DialogButton style={BUTTON_STYLE} disabled={browsing} onClick={browse}>
+						{browsing ? 'Choosing...' : 'Browse...'}
+					</DialogButton>
+				</Row>
+				<SliderField
+					label={<Label>Music volume</Label>}
+					value={settings.music_volume}
+					min={0}
+					max={100}
+					step={5}
+					showValue
+					valueSuffix="%"
+					bottomSeparator="standard"
+					onChange={v => { const volume = Math.round(v / 5) * 5; if (volume !== settings.music_volume) save('music_volume', volume, 300); }}
+				/>
+			</Feature>
 		</>
 	);
 }
