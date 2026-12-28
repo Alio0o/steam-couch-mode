@@ -25,7 +25,8 @@ const SUB = 'couchModeSub';
 const SUB_CSS = `
 .${SUB} { background: transparent !important; margin: 0 !important; padding: 12px 0 !important; border-top: 1px solid rgba(255, 255, 255, 0.07); }
 .${SUB}:first-child { border-top-color: rgba(255, 255, 255, 0.12); }
-.${SUB} .DialogInput, .${SUB} .DialogDropDown { width: 100%; box-sizing: border-box; }
+.${SUB} .DialogInput_Wrapper { flex: 1 1 auto; width: 100% !important; }
+.${SUB} .DialogInput { width: 100% !important; box-sizing: border-box; }
 `;
 
 const HEADER_STYLE = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', minHeight: '36px', flex: '1 1 auto', width: '100%' } as const;
