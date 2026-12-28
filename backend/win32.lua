@@ -221,6 +221,31 @@ ffi.cdef [[
     } COUCH_IAudioSessionControl2Vtbl;
     struct COUCH_IAudioSessionControl2 { COUCH_IAudioSessionControl2Vtbl* lpVtbl; };
 
+    // A window's app id, to recognise Xbox Game Bar (see gamebar.lua)
+    typedef COUCH_DEVPROPKEY COUCH_PROPERTYKEY;
+    typedef struct {
+        uint16_t  vt;
+        uint16_t  wReserved1, wReserved2, wReserved3;
+        uint16_t* pwszVal;
+        void*     pad;
+    } COUCH_PROPVARIANT;
+    typedef struct COUCH_IPropertyStore COUCH_IPropertyStore;
+    typedef struct {
+        void*    QueryInterface;
+        void*    AddRef;
+        uint32_t (*Release)(COUCH_IPropertyStore*);
+        void*    GetCount;
+        void*    GetAt;
+        int32_t  (*GetValue)(COUCH_IPropertyStore*, const COUCH_PROPERTYKEY* key, COUCH_PROPVARIANT* pv);
+    } COUCH_IPropertyStoreVtbl;
+    struct COUCH_IPropertyStore { COUCH_IPropertyStoreVtbl* lpVtbl; };
+    int32_t  SHGetPropertyStoreForWindow(void* hwnd, const COUCH_GUID* riid, void** ppv);
+    int32_t  PropVariantClear(COUCH_PROPVARIANT* pvar);
+    void*    FindWindowExW(void* hWndParent, void* hWndChildAfter, const uint16_t* lpszClass, const uint16_t* lpszWindow);
+    int32_t  IsWindow(void* hWnd);
+    int32_t  IsWindowVisible(void* hWnd);
+    int32_t  DwmGetWindowAttribute(void* hwnd, uint32_t dwAttribute, void* pvAttribute, uint32_t cbAttribute);
+
     typedef struct {
         void*    QueryInterface;
         void*    AddRef;
@@ -280,6 +305,7 @@ local ok, err = pcall(function()
     M.shell32 = ffi.load("shell32")
     M.ole32 = ffi.load("ole32")
     M.hid = ffi.load("hid")
+    M.dwmapi = ffi.load("dwmapi")
     M.kernel32 = ffi.C
 end)
 

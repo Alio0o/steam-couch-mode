@@ -12,6 +12,8 @@ export type Settings = {
 	mic_screenshot: boolean;
 	screenshot_keys: string;
 	game_mute: boolean;
+	stay_in_game: boolean;
+	gamebar_block: boolean;
 	music: boolean;
 	music_file: string;
 	music_volume: number;
@@ -28,9 +30,22 @@ const listeners = new Set<(settings: Settings) => void>();
 export function loadSettings(): Promise<Settings> {
 	if (current) return Promise.resolve(current);
 	loading ??= backend.getSettings()
-		.then(value => (current = fromBackend<Settings>(value)))
+		.then(value => {
+			current = fromBackend<Settings>(value);
+			// Parts that started before the settings arrived (the top bar
+			// icon) wait for this to show themselves.
+			notify();
+			return current;
+		})
 		.finally(() => { loading = null; });
 	return loading;
+}
+
+function notify() {
+	if (!current) return;
+	for (const fn of listeners) {
+		try { fn(current); } catch (error) { console.error('Couch Mode settings listener failed', error); }
+	}
 }
 
 export function settings(): Settings | null {
@@ -42,9 +57,7 @@ export async function saveSetting<K extends keyof Settings>(key: K, value: Setti
 	const result = await backend.setSetting(key, String(value));
 	if (result === 'ok' && current) {
 		current = { ...current, [key]: value };
-		for (const fn of listeners) {
-			try { fn(current); } catch (error) { console.error('Couch Mode settings listener failed', error); }
-		}
+		notify();
 	}
 	return result;
 }

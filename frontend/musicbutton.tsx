@@ -19,7 +19,7 @@ const VIEW_BOX = '1.5 1.5 21 21';
 // Steam's top bar styles a focused item through this class (white box, dark icon).
 const FOCUS_CLASS = 'gpfocus';
 
-type Nav = { Context: any; node: any };
+export type Nav = { Context: any; node: any };
 type Placed = { host: HTMLElement; root: any; node: any };
 
 const placed = new Map<Document, Placed>();
@@ -55,7 +55,12 @@ function Note({ paused }: { paused: boolean }) {
 function MusicButton({ className }: { className: string }) {
 	const [s, setS] = useState<Settings | null>(settings());
 	const [focused, setFocused] = useState(false);
-	useEffect(() => onSettings(setS), []);
+	useEffect(() => {
+		const off = onSettings(setS);
+		// The settings may have arrived between the first render and now.
+		setS(settings());
+		return off;
+	}, []);
 	if (!s?.music) return null;
 	const paused = !!s.music_paused;
 	return (
@@ -82,7 +87,7 @@ function MusicButton({ className }: { className: string }) {
 
 // The focus node Steam gives the top bar row, from the React context just
 // above the row's element. Null when Steam's tree does not look as expected.
-function findNav(row: HTMLElement): Nav | null {
+export function findNav(row: HTMLElement): Nav | null {
 	try {
 		const key = Object.keys(row).find(k => k.startsWith('__reactFiber'));
 		let fiber = key ? (row as any)[key] : null;

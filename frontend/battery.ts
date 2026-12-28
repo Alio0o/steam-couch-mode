@@ -5,6 +5,7 @@ import { fromBackend } from './json';
 import { contextKind, subscribePopups } from './windows';
 import { onSettings, settings } from './config';
 import { hideMusicButton, MUSIC_ID, placeMusicButton, removeMusicButton } from './musicbutton';
+import { BADGE_BUTTON_ID, BadgeState, hideBadgeButton, placeBadgeButton, removeBadgeButton } from './badgebutton';
 
 const BADGE_ID = 'couch-mode-badge';
 const POLL_MS = 10000;
@@ -93,34 +94,58 @@ function overflows(doc: Document, el: HTMLElement | null, parent: HTMLElement) {
 }
 
 function render(doc: Document) {
-	if (!docs.has(doc) || !alive) return;
+	const entry = docs.get(doc);
+	if (!entry || !alive) return;
 	if (!doc.defaultView || doc.defaultView.closed) { detach(doc); return; }
 	const clock = findClock(doc);
 	let badge = doc.getElementById(BADGE_ID);
 	if (!clock?.parentElement) {
 		if (badge) badge.style.display = 'none';
+		hideBadgeButton(doc);
 		hideMusicButton(doc);
 		return;
 	}
-	if (!badge) badge = makeBadge(doc);
 	const parent = clock.parentElement;
-	if (badge.parentElement !== parent || badge.nextElementSibling !== clock) parent.insertBefore(badge, clock);
 	const css = classes();
-	const music = placeMusicButton(doc, parent, badge, css ? `${css.HeaderItem} ${css.Clickable || ''}`.trim() : 'HeaderItem');
-	renderBadge(badge);
+	const className = css ? `${css.HeaderItem} ${css.Clickable || ''}`.trim() : 'HeaderItem';
+	// The badge is a button that opens Windows' device settings, in Big Picture
+	// and in the in-game overlay; if Steam's focus row is not found it is the plain badge.
+	const button = placeBadgeButton(doc, parent, clock, className, badgeState());
+	let anchor: HTMLElement, shown: HTMLElement | null;
+	if (button) {
+		badge?.remove();
+		anchor = button.host;
+		shown = button.button;
+	} else {
+		removeBadgeButton(doc);
+		if (!badge) badge = makeBadge(doc);
+		if (badge.parentElement !== parent || badge.nextElementSibling !== clock) parent.insertBefore(badge, clock);
+		renderBadge(badge);
+		anchor = shown = badge;
+	}
+	const music = placeMusicButton(doc, parent, anchor, className);
 	if (overflows(doc, music, parent)) hideMusicButton(doc);
-	if (overflows(doc, badge, parent)) badge.style.display = 'none';
+	if (overflows(doc, shown, parent)) {
+		if (button) hideBadgeButton(doc);
+		else shown!.style.display = 'none';
+	}
+}
+
+function badgeState(): BadgeState {
+	if (settings()?.battery_badge === false || battery.status !== 'connected' || typeof battery.percent !== 'number') return null;
+	return { percent: battery.percent, name: battery.name || 'Controller' };
 }
 
 function renderBadge(badge: HTMLElement) {
-	if (settings()?.battery_badge === false || battery.status !== 'connected' || typeof battery.percent !== 'number') {
+	const state = badgeState();
+	if (!state) {
 		badge.style.display = 'none';
 		return;
 	}
-	const text = `${battery.percent}%`;
+	const text = `${state.percent}%`;
 	const label = badge.querySelector('[data-battery-label]')!;
 	if (label.textContent !== text) label.textContent = text;
-	const title = `${battery.name || 'Controller'}: ${text}`;
+	const title = `${state.name}: ${text}`;
 	if (badge.title !== title) { badge.title = title; badge.setAttribute('aria-label', title); }
 	badge.style.display = 'inline-flex';
 }
@@ -144,6 +169,7 @@ function detach(doc: Document) {
 	doc.defaultView?.removeEventListener('resize', entry.changed);
 	doc.defaultView?.removeEventListener('beforeunload', entry.unload);
 	doc.getElementById(BADGE_ID)?.remove();
+	removeBadgeButton(doc);
 	removeMusicButton(doc);
 	docs.delete(doc);
 }
@@ -158,7 +184,7 @@ function attach(context: any) {
 		if (!alive || !docs.has(doc) || entry.observer) return;
 		entry.observer = new view.MutationObserver(records => {
 			// Ignore our own updates; Steam mounts its header asynchronously.
-			if (records.some(r => !(r.target as Element).closest?.(`#${BADGE_ID}, #${MUSIC_ID}`))) schedule(doc);
+			if (records.some(r => !(r.target as Element).closest?.(`#${BADGE_ID}, #${BADGE_BUTTON_ID}, #${MUSIC_ID}`))) schedule(doc);
 		});
 		entry.observer.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
 		schedule(doc);

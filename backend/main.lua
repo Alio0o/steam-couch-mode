@@ -9,6 +9,7 @@ local access     = require("access")
 local audio      = require("audio")
 local music      = require("music")
 local dialog     = require("dialog")
+local gamebar    = require("gamebar")
 
 -- Small JSON encoder for the tables sent to the frontend. A table with keys
 -- 1..n is a list; an empty table is an object.
@@ -121,6 +122,22 @@ function setXboxModeAccess(state)
 end
 
 ---@ffi
+--- Opens Windows Settings > Bluetooth & devices > Devices, which lists every
+--- connected device with its battery level. Returns "ok" or "error".
+---@return string
+function openDeviceSettings()
+    if not win32.available then return "error" end
+    local ok, result = pcall(function()
+        -- 1 = SW_SHOWNORMAL; ShellExecute returns a value above 32 on success.
+        return tonumber(win32.shell32.ShellExecuteW(nil, win32.wide("open"),
+            win32.wide("ms-settings:connecteddevices"), nil, nil, 1))
+    end)
+    if ok and result > 32 then return "ok" end
+    logger:error("Opening device settings failed: " .. tostring(result))
+    return "error"
+end
+
+---@ffi
 --- Whether a Steam window (Big Picture, its menus or popups) is the window
 --- in front: "yes", "no" or "unknown".
 ---@return string
@@ -129,6 +146,25 @@ function steamInFront()
     local ok, result = pcall(shortcut.steam_in_front)
     if not ok then return "unknown" end
     return result and "yes" or "no"
+end
+
+local gamebar_failed = false
+
+---@ffi
+--- What Windows shows over Big Picture that the controller drives: "gamebar"
+--- (Xbox Game Bar), "keyboard" (the on-screen keyboard), "no" or "unknown".
+--- Meanwhile Big Picture ignores the controller (frontend/gamebar.ts).
+---@return string
+function gameBarOpen()
+    if not win32.available then return "unknown" end
+    local ok, result = pcall(gamebar.showing)
+    if not ok then
+        -- Asked several times a second, so only the first failure is logged.
+        if not gamebar_failed then logger:error("Game Bar check failed: " .. tostring(result)) end
+        gamebar_failed = true
+        return "unknown"
+    end
+    return result or "no"
 end
 
 ---@ffi
