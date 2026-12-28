@@ -241,6 +241,10 @@ ffi.cdef [[
     struct COUCH_IPropertyStore { COUCH_IPropertyStoreVtbl* lpVtbl; };
     int32_t  SHGetPropertyStoreForWindow(void* hwnd, const COUCH_GUID* riid, void** ppv);
     int32_t  PropVariantClear(COUCH_PROPVARIANT* pvar);
+    void*    FindWindowExW(void* hWndParent, void* hWndChildAfter, const uint16_t* lpszClass, const uint16_t* lpszWindow);
+    int32_t  IsWindow(void* hWnd);
+    int32_t  IsWindowVisible(void* hWnd);
+    int32_t  DwmGetWindowAttribute(void* hwnd, uint32_t dwAttribute, void* pvAttribute, uint32_t cbAttribute);
 
     typedef struct {
         void*    QueryInterface;
@@ -301,6 +305,7 @@ local ok, err = pcall(function()
     M.shell32 = ffi.load("shell32")
     M.ole32 = ffi.load("ole32")
     M.hid = ffi.load("hid")
+    M.dwmapi = ffi.load("dwmapi")
     M.kernel32 = ffi.C
 end)
 

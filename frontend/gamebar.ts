@@ -1,8 +1,8 @@
 // Big Picture ignores the controller while Xbox Game Bar is open.
 // Game Bar opens in front of Big Picture, but Steam keeps reading the
 // controller in the background, so both used to move and click at once.
-// The backend tells whether Game Bar is the window in front
-// (backend/gamebar.lua). Steam's focus navigation asks its "catch all"
+// The backend tells whether Game Bar is open on screen (backend/gamebar.lua),
+// whichever window has the focus. Steam's focus navigation asks its "catch all"
 // handlers before it acts on a button; one that returns true swallows the
 // button (Steam uses the same hook to keep Big Picture still in VR).
 import { settings } from './config';
@@ -39,7 +39,7 @@ function setOpen(open: boolean) {
 async function tick() {
 	if (!alive) return;
 	try {
-		const answer = await backend.gameBarInFront();
+		const answer = await backend.gameBarOpen();
 		setOpen(answer === 'yes');
 	} catch (error) {
 		setOpen(false);

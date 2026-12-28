@@ -151,12 +151,12 @@ end
 local gamebar_failed = false
 
 ---@ffi
---- Whether Xbox Game Bar is the window in front: "yes", "no" or "unknown".
+--- Whether Xbox Game Bar is open on screen: "yes", "no" or "unknown".
 --- While it is, Big Picture ignores the controller (frontend/gamebar.ts).
 ---@return string
-function gameBarInFront()
+function gameBarOpen()
     if not win32.available then return "unknown" end
-    local ok, result = pcall(gamebar.in_front)
+    local ok, result = pcall(gamebar.open)
     if not ok then
         -- Asked several times a second, so only the first failure is logged.
         if not gamebar_failed then logger:error("Game Bar check failed: " .. tostring(result)) end
